@@ -26,6 +26,58 @@ let previewPageCount = 0;
 let previewRevision = 0;
 const duplicateDecisions = new Map();
 
+// iPhone Safari can reload when returning from the PDF viewer. Keep the
+// generated label session in browser-only storage until Start Over or expiry.
+const IS_IPHONE_SAFARI = /iPhone|iPod/.test(navigator.userAgent) &&
+  /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+const IOS_PAGE_KEY = "sl4-ios-page";
+const IOS_MAX_AGE = 24 * 60 * 60 * 1000;
+function iosStore(mode, action) {
+  if (!IS_IPHONE_SAFARI || !window.indexedDB) return Promise.resolve(null);
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("infobridge-shipping-label-ios", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("downloads");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("downloads", mode);
+        const req = action(tx.objectStore("downloads"));
+        let value;
+        req.onsuccess = () => { value = req.result; };
+        tx.oncomplete = () => { db.close(); resolve(value); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+      } catch (e) { db.close(); reject(e); }
+    };
+  });
+}
+function rememberPage(page) {
+  if (IS_IPHONE_SAFARI) try { sessionStorage.setItem(IOS_PAGE_KEY, String(page)); } catch {}
+}
+function clearIosSession() {
+  if (!IS_IPHONE_SAFARI) return;
+  try { sessionStorage.removeItem(IOS_PAGE_KEY); } catch {}
+  iosStore("readwrite", store => store.delete("current")).catch(() => {});
+}
+async function restoreIosSession() {
+  if (!IS_IPHONE_SAFARI) return;
+  try {
+    const s = await iosStore("readonly", store => store.get("current"));
+    if (!s) return;
+    if (!s.savedAt || Date.now() - s.savedAt > IOS_MAX_AGE) { clearIosSession(); return; }
+    if (items.length || generatedFiles || !Array.isArray(s.files) ||
+        !s.result?.bytes || !Number.isInteger(s.result.pageCount) || s.result.pageCount < 1) return;
+    let page = 1;
+    try { page = Number(sessionStorage.getItem(IOS_PAGE_KEY)) || 1; } catch {}
+    $("sl4-sort-order").value = s.groupByCourier ? "courier" : "original";
+    showGeneratedOutput(s.result, s.files, s.groupByCourier, page);
+  } catch {
+    // Browsers blocking storage still retain existing PDF generation behavior.
+  }
+}
+
+
 function duplicateReview() {
   const labels = items.filter(item => !item.error && item.pageCount != null).flatMap(item =>
     item.identities.map((identity, pageIndex) => ({ ...identity, key: `${item.id}:${pageIndex}`, name: item.name, pageIndex })));
@@ -253,6 +305,7 @@ function render() {
 }
 
 function removeItem(id) {
+  clearIosSession();
   items = items.filter((it) => it.id !== id);
   render();
 }
@@ -263,6 +316,7 @@ function newId() {
 
 async function addFiles(fileList) {
   const incoming = Array.from(fileList || []);
+  if (incoming.some(isPdfFile)) clearIosSession();
   for (const file of incoming) {
     if (!isPdfFile(file)) continue; // silently skip non-PDF drops; dropzone label already scopes accept to PDFs
     const item = { id: newId(), file, name: file.name, size: file.size, pageCount: null, error: null, bytes: null };
@@ -291,6 +345,7 @@ async function addFiles(fileList) {
 }
 
 function resetAll() {
+  clearIosSession();
   $("sl4-sort-order").value = "courier";
   items = [];
   duplicateDecisions.clear();
@@ -298,6 +353,23 @@ function resetAll() {
   revokePreviewUrl();
   $("sl4-file-input").value = "";
   render();
+}
+
+
+function showGeneratedOutput(result, files, grouped, page = 1) {
+  revokeResultUrl();
+  resultBlobUrl = URL.createObjectURL(new Blob([result.bytes], { type: PDF_MIME }));
+  generatedFiles = files;
+  generatedGroupByCourier = grouped;
+  const select = $("sl4-download-page");
+  select.innerHTML = Array.from({ length: result.pageCount }, (_, i) =>
+    '<option value="' + (i + 1) + '">Page ' + (i + 1) + ' of ' + result.pageCount + '</option>').join("");
+  select.value = String(Math.min(Math.max(1, page), result.pageCount));
+  $("sl4-download-options").hidden = false;
+  $("sl4-success-meta").textContent =
+    " " + result.slipCount + " shipping " + (result.slipCount === 1 ? "slip" : "slips") +
+    " arranged onto " + result.pageCount + " A4 " + (result.pageCount === 1 ? "page" : "pages") + ".";
+  showState("success");
 }
 
 async function generate() {
@@ -320,18 +392,22 @@ async function generate() {
     });
 
     if (revision !== previewRevision) return;
-    revokeResultUrl();
-    const blob = new Blob([result.bytes], { type: PDF_MIME });
-    resultBlobUrl = URL.createObjectURL(blob);
-    generatedFiles = files;
-    generatedGroupByCourier = groupByCourier;
-    $("sl4-download-page").innerHTML = Array.from({ length: result.pageCount }, (_, index) => `<option value="${index + 1}">Page ${index + 1} of ${result.pageCount}</option>`).join("");
-    $("sl4-download-page").value = "1";
-    $("sl4-download-options").hidden = false;
-
-    $("sl4-success-meta").textContent = ` ${result.slipCount} shipping ${result.slipCount === 1 ? "slip" : "slips"} arranged onto ${result.pageCount} A4 ${result.pageCount === 1 ? "page" : "pages"}.`;
-
-    showState("success");
+    let savedForBack = true;
+    if (IS_IPHONE_SAFARI) {
+      try {
+        // Finish saving before allowing Safari's PDF viewer to navigate away.
+        await iosStore("readwrite", store => store.put({
+          savedAt: Date.now(), files, groupByCourier,
+          result: { bytes: result.bytes, pageCount: result.pageCount, slipCount: result.slipCount },
+        }, "current"));
+        rememberPage(1);
+      } catch { savedForBack = false; }
+    }
+    showGeneratedOutput(result, files, groupByCourier);
+    if (!savedForBack) {
+      $("sl4-download-page-status").textContent =
+        "Safari couldn't keep this batch for Back navigation. Keep this tab open while saving PDFs.";
+    }
   } catch (err) {
     $("sl4-error-message").textContent = " " + (err && err.message ? err.message : "Something went wrong while building this PDF.");
     showState("error");
@@ -366,7 +442,8 @@ function wire() {
     }
   });
   $("sl4-sort-order").value = "courier";
-  $("sl4-sort-order").addEventListener("change", render);
+  $("sl4-sort-order").addEventListener("change", () => { clearIosSession(); render(); });
+  $("sl4-download-page").addEventListener("change", e => rememberPage(e.target.value));
   const dropzone = $("sl4-dropzone");
   const fileInput = $("sl4-file-input");
 
@@ -421,3 +498,4 @@ function wire() {
 
 showState("idle");
 wire();
+restoreIosSession();

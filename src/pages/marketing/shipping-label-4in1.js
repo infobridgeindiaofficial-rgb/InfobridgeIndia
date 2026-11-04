@@ -114,7 +114,7 @@ export function shippingLabel4in1PageHtml() {
 
       <div class="sl4-note">
         <p><strong>How it works:</strong> every page of every PDF you add is treated as one shipping slip. Four slips are placed per A4 sheet (top-left, top-right, bottom-left, bottom-right), each scaled proportionally to fit without stretching, cropping, or losing any part of the label &mdash; barcode, QR code, addresses and the invoice section all stay intact and attached together, exactly as printed by the marketplace.</p>
-        <p><strong>Privacy:</strong> your shipping labels are processed entirely on your device. Nothing is uploaded, stored, or sent anywhere.</p>
+        <p><strong>Privacy:</strong> your labels stay on your device and are never sent to a server. On iPhone Safari, the generated batch is saved temporarily in this browser for PDF viewer Back navigation; Start Over removes the saved copy.</p>
       </div>
     </div>
   </section>
@@ -131,7 +131,7 @@ ${renderHeader("solutions")}
 ${body}
 ${renderFooter()}
 ${renderClientScript()}
-<script type="module" src="/shipping-label-4in1/app.js?v=20261021-page-downloads"></script>
+<script type="module" src="/shipping-label-4in1/app.js?v=20261104-ios-back"></script>
 </body>
 </html>`;
 }
