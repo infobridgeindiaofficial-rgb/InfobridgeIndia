@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 
 import { marketingPage } from "./src/components/layout.js";
 
+import { sellquantaPages } from "./src/pages/marketing/sellquanta.js";
 import { homePage } from "./src/pages/marketing/home.js";
 import {
   projectsOpsPage,
@@ -26,11 +27,13 @@ import { gstLateFeeCalculatorPageHtml } from "./src/pages/marketing/gst-late-fee
 import { marketplaceProfitCalculatorPageHtml } from "./src/pages/marketing/marketplace-profit-calculator.js";
 import { gstInvoiceGeneratorPageHtml } from "./src/pages/marketing/gst-invoice-generator.js";
 import { shippingLabel4in1PageHtml } from "./src/pages/marketing/shipping-label-4in1.js";
+import { shippingLabelThermalPageHtml } from "./src/pages/marketing/shipping-label-thermal.js";
 import { companyLetterheadGeneratorPageHtml } from "./src/pages/marketing/company-letterhead-generator.js";
 import { quotationGeneratorPageHtml } from "./src/pages/marketing/quotation-generator.js";
 import { wordToPdfPageHtml } from "./src/pages/marketing/word-to-pdf.js";
 import { jpgToPdfPageHtml } from "./src/pages/marketing/jpg-to-pdf.js";
 import { mergePdfPageHtml } from "./src/pages/marketing/merge-pdf.js";
+import { cropPdfPageHtml } from "./src/pages/marketing/crop-pdf.js";
 import { splitPdfPageHtml } from "./src/pages/marketing/split-pdf.js";
 
 import {
@@ -59,7 +62,9 @@ import { administrationWorkspacePage } from "./src/pages/app/administration-work
 import { financeWorkspacePage } from "./src/pages/app/finance-workspace.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DIST = join(__dirname, "dist");
+// --verify builds in an isolated directory without overwriting the deployment snapshot.
+const verifyOnly = process.argv.includes("--verify");
+const DIST = join(__dirname, verifyOnly ? "tmp/verify-build" : "dist");
 
 // Clean every output while retaining the directory, which Windows previews can hold open.
 if (existsSync(DIST)) {
@@ -79,6 +84,7 @@ function withWorkspaceChrome(html) {
 
 // ---- Marketing pages (need layout wrapper) ----
 const marketingPages = [
+  ...sellquantaPages(),
   homePage(),
   ...financeAccountingDetailPages(),
   projectsOpsPage(),
@@ -130,6 +136,8 @@ count++;
 writeRoute("/gst-invoice-generator.html", gstInvoiceGeneratorPageHtml());
 count++;
 writeRoute("/shipping-label-4in1.html", shippingLabel4in1PageHtml());
+writeRoute("/shipping-label-thermal.html", shippingLabelThermalPageHtml());
+count++;
 count++;
 writeRoute("/company-letterhead-generator.html", companyLetterheadGeneratorPageHtml());
 count++;
@@ -140,6 +148,8 @@ count++;
 writeRoute("/jpg-to-pdf.html", jpgToPdfPageHtml());
 count++;
 writeRoute("/merge-pdf.html", mergePdfPageHtml());
+count++;
+writeRoute("/crop-pdf.html", cropPdfPageHtml());
 count++;
 writeRoute("/split-pdf.html", splitPdfPageHtml());
 count++;
@@ -194,6 +204,10 @@ cpSync(join(__dirname, "node_modules/@supabase/supabase-js/dist/umd/supabase.js"
 // which browsers reject for dynamic module imports. The files remain ES modules.
 cpSync(join(__dirname, "node_modules/pdfjs-dist/build/pdf.min.mjs"), join(DIST, "vendor/pdf.js"));
 cpSync(join(__dirname, "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"), join(DIST, "vendor/pdf.worker.min.js"));
+// Crop PDF uses local PDF.js fonts, CMaps and image decoders.
+for (const [folder, target] of [["standard_fonts", "pdfjs-fonts"], ["cmaps", "pdfjs-cmaps"], ["wasm", "pdfjs-wasm"]]) {
+  cpSync(join(__dirname, "node_modules/pdfjs-dist", folder), join(DIST, "vendor", target), { recursive: true });
+}
 // Retain canonical aliases for direct diagnostics and hosts that correctly map .mjs.
 // Banking intentionally imports the .js aliases for broader static-server compatibility.
 cpSync(join(__dirname, "node_modules/pdfjs-dist/build/pdf.min.mjs"), join(DIST, "vendor/pdf.mjs"));
@@ -214,6 +228,7 @@ cpSync(join(__dirname, "src/gst-late-fee-calculator"), join(DIST, "gst-late-fee-
 cpSync(join(__dirname, "src/marketplace-profit-calculator"), join(DIST, "marketplace-profit-calculator"), { recursive: true });
 cpSync(join(__dirname, "src/gst-invoice-generator"), join(DIST, "gst-invoice-generator"), { recursive: true });
 cpSync(join(__dirname, "src/shipping-label-4in1"), join(DIST, "shipping-label-4in1"), { recursive: true });
+cpSync(join(__dirname, "src/shipping-label-thermal"), join(DIST, "shipping-label-thermal"), { recursive: true });
 cpSync(join(__dirname, "src/company-letterhead-generator"), join(DIST, "company-letterhead-generator"), { recursive: true });
 cpSync(join(__dirname, "src/quotation-generator"), join(DIST, "quotation-generator"), { recursive: true });
 cpSync(join(__dirname, "src/word-to-pdf"), join(DIST, "word-to-pdf"), { recursive: true });
@@ -221,6 +236,7 @@ cpSync(join(__dirname, "src/jpg-to-pdf"), join(DIST, "jpg-to-pdf"), { recursive:
 cpSync(join(__dirname, "node_modules/jspdf/dist/jspdf.umd.min.js"), join(DIST, "vendor/jspdf.umd.min.js"));
 cpSync(join(__dirname, "src/merge-pdf"), join(DIST, "merge-pdf"), { recursive: true });
 cpSync(join(__dirname, "node_modules/pdf-lib/dist/pdf-lib.min.js"), join(DIST, "vendor/pdf-lib.min.js"));
+cpSync(join(__dirname, "src/crop-pdf"), join(DIST, "crop-pdf"), { recursive: true });
 cpSync(join(__dirname, "src/split-pdf"), join(DIST, "split-pdf"), { recursive: true });
 if (existsSync(join(__dirname, "public"))) {
   cpSync(join(__dirname, "public"), DIST, { recursive: true });
@@ -228,7 +244,7 @@ if (existsSync(join(__dirname, "public"))) {
 
 // Current GitHub Pages deployment serves the repository root.
 // Synchronize the generated artifact after a successful build; preserve root-only files.
-for (const entry of readdirSync(DIST)) {
+for (const entry of verifyOnly ? [] : readdirSync(DIST)) {
   cpSync(join(DIST, entry), join(__dirname, entry), { recursive: true });
 }
-console.log(`Built ${count} pages into ./dist and synchronized the root deployment snapshot`);
+console.log(verifyOnly ? `Verified build: ${count} pages in ./tmp/screen-view-build (deployment untouched)` : `Built ${count} pages into ./dist and synchronized the root deployment snapshot`);

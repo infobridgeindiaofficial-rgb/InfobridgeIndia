@@ -29,6 +29,24 @@ const server = createServer(async (req, res) => {
       return;
     }
     let urlPath = decodeURIComponent(req.url.split("?")[0]);
+    if (urlPath === "/sw.js" || urlPath === "/service-worker.js") {
+      res.writeHead(200, {
+        "Content-Type": "application/javascript; charset=utf-8",
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "Service-Worker-Allowed": "/",
+      });
+      res.end(`self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", event => event.waitUntil((async () => {
+  for (const key of await caches.keys()) {
+    if (key.startsWith("workbox-")) await caches.delete(key);
+  }
+  await self.registration.unregister();
+  for (const client of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) {
+    if (new URL(client.url).origin === self.location.origin) await client.navigate(client.url);
+  }
+})()));`);
+      return;
+    }
     if (urlPath === "/") urlPath = "/index.html";
     let filePath = resolve(join(ROOT, urlPath));
 
@@ -67,6 +85,6 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "127.0.0.1", () => {
   console.log(`InfoBridgeIndia preview running at http://localhost:${PORT}`);
 });
