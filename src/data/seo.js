@@ -48,6 +48,7 @@ export const SEO_PAGES = Object.freeze({
     "Estimate seller profit, marketplace fees, shipping charges, taxes and margins for Amazon, Flipkart and Meesho orders.",
     "webapp"
   ),
+  "/shipping-label-thermal.html": page("Thermal Shipping Label Generator | InfoBridgeIndia", "Convert Meesho, Flipkart and Amazon shipping labels into enlarged 100x150 mm or 4x6 thermal printer PDFs locally in your browser.", "webapp"),
   "/shipping-label-4in1.html": page(
     "4-in-1 Shipping Label Generator | InfoBridgeIndia",
     "Arrange up to four marketplace shipping labels on each A4 page for efficient printing, processed entirely in your browser.",

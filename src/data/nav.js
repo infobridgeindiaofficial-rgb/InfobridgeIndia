@@ -70,6 +70,7 @@ export const mainNav = [
           items: [
             { icon: "documents", title: "PDF to Word", desc: "Convert PDF files into editable Word documents", href: "/pdf-to-word.html" },
             { icon: "grid", title: "Shipping Label 4-in-1 PDF", desc: "Fit 4 marketplace shipping labels on one A4 page", href: "/shipping-label-4in1.html" },
+            { icon: "file", title: "Thermal Shipping Label Generator", desc: "Optimize shipping labels for 100×150 mm & 4×6 thermal printers", href: "/shipping-label-thermal.html" },
             { icon: "download", title: "Word to PDF", desc: "Convert Word documents into shareable PDFs", href: "/word-to-pdf.html" },
             { icon: "layers", title: "JPG to PDF", desc: "Convert JPG images into a single PDF", href: "/jpg-to-pdf.html" },
             { icon: "workflow", title: "Merge PDF", desc: "Combine multiple PDF files into one", href: "/merge-pdf.html" },
