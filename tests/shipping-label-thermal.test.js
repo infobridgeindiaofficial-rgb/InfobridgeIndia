@@ -226,3 +226,54 @@ test("Long customer address & multi-item invoice Meesho fallback/fit, unknown la
     /encrypted|password-protected/i
   );
 });
+
+test("Amazon exclusion requires shipping evidence in the same file and respects readable order IDs", async () => {
+  const page = text => `BT /F1 10 Tf 12 700 Td (${text}) Tj ET`;
+  const invoice = page("Tax Invoice/Bill of Supply/Cash Memo 123-1111111-2222222");
+  const label = page("Amazon AWB 123456789012 Order 123-1111111-2222222");
+  const unknown = page("Unidentified page");
+  const other = page("Amazon AWB 123456789012 Order 123-3333333-4444444");
+  const file = (...pages) => ({ name: "sample.pdf", bytes: buildMinimalPdf(pages) });
+  const result = await buildThermalPdf([
+    file(invoice, unknown), file(label, invoice, unknown), file(other, invoice), file(invoice),
+  ]);
+  assert.equal(result.skippedInvoiceCount, 1);
+  assert.deepEqual(result.labelReports.map(r => r.sourcePage), [1, 2, 1, 3, 1, 2, 1]);
+  const keep = await buildThermalPdf([file(invoice, label)], { excludeAmazonInvoices: false });
+  assert.equal(keep.pageCount, 2);
+  assert.equal(keep.skippedInvoiceCount, 0);
+});
+
+test("Amazon image label and nested invoice are recognized while bars alone stay unknown", async () => {
+  const { PDFDocument } = await import("pdf-lib");
+  const { createCanvas } = await import("@napi-rs/canvas");
+  const doc = await PDFDocument.create();
+  const canvas = createCanvas(600, 850);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, 600, 850);
+  ctx.fillStyle = "black";
+  async function addImage() {
+    const image = await doc.embedPng(canvas.toBuffer("image/png"));
+    doc.addPage([600, 850]).drawImage(image);
+  }
+  for (let x = 35; x < 270; x += 6) ctx.fillRect(x, 30, 3, 90);
+  await addImage();
+  for (let y = 20; y < 240; y += 45) ctx.fillRect(315, y, 108, 3);
+  for (let left = 46; left < 500; left += 123) {
+    for (let x = 0; x < 96; x += 4) {
+      for (let y = 0; y < 96; y += 4) {
+        if ((x + y) % 8) ctx.fillRect(left + x, 370 + y, 4, 4);
+      }
+    }
+  }
+  await addImage();
+  const invoice = await PDFDocument.create();
+  invoice.addPage().drawText("Tax Invoice/Bill of Supply/Cash Memo", { x: 10, y: 700 });
+  const [form] = await doc.embedPdf(await invoice.save());
+  doc.addPage().drawPage(form);
+  const bytes = await doc.save({ useObjectStreams: false });
+  const result = await buildThermalPdf([{ name: "scan.pdf", bytes }]);
+  assert.deepEqual(result.labelReports.map(r => r.marketplace), ["unknown", "amazon"]);
+  assert.equal(result.skippedInvoiceCount, 1);
+});

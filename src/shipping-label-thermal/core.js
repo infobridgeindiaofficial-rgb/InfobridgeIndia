@@ -75,13 +75,79 @@ function glyphsToText(glyphs) {
   return out;
 }
 
+const amazonShipping = /Ship\s+To\s*:|Shipping\s+Service\s*:|\bAWB\s*(?:No|Number|#|:|\d{8,})|Tracking\s*(?:ID|No|Number)|Delivery\s+Station|Easy\s+Ship|Amazon\s+Transportation/i;
+const amazonOrder = /\b\d{3}\s*-\s*\d{7}\s*-\s*\d{7}\b/;
+const amazonInvoice = /Tax\s+Invoice\s*\/\s*Bill\s+of\s+Supply\s*\/\s*Cash\s+Memo/i;
+
+// Analyze a normalized thumbnail only. Never use its bounds for printing.
+function amazonLayout(ctx) {
+  const { data } = ctx.getImageData(0, 0, 600, 850);
+  const dark = (x, y) => data[4 * (600 * y + x) + 1] < 170;
+  function rows(x, end, top, bottom, matches) {
+    let count = 0;
+    for (let y = top; y < bottom; y++) {
+      let edges = 0, ink = 0;
+      for (let i = x; i < end; i++) {
+        if (dark(i, y)) ink++;
+        if (dark(i, y) !== dark(i + 1, y)) edges++;
+      }
+      if (matches(edges, ink)) count++;
+    }
+    return count;
+  }
+  // Long runs of aligned bars, a stack of routing boxes and four matrix codes.
+  const bars = rows(10, 305, 0, 165, (edges, ink) => edges >= 42 && ink > 60);
+  const rules = (x, end, top, bottom) =>
+    rows(x, end, top, bottom, (_, ink) => ink > (end - x) * 0.8);
+  if (bars >= 35 && rules(320, 410, 5, 260) >= 8 &&
+      [45, 165, 285, 405].every(x => rows(x, x + 100, 340, 490, edges => edges >= 9) >= 42)) {
+    return "shipping";
+  }
+  // Raster invoices: Amazon smile below the wordmark, right-hand heading,
+  // item table and separate payment grid. Keep ambiguous or combined pages.
+  if (bars > 10 || rules(50, 550, 395, 620) < 4 || rules(50, 550, 625, 680) < 2) return;
+  const textRow = edges => edges > 25;
+  if (rows(40, 230, 0, 36, textRow) < 5 || rows(300, 565, 0, 55, textRow) < 5) return;
+  let orange = 0;
+  for (let y = 28; y < 60; y++) {
+    for (let x = 65; x < 155; x++) {
+      const i = 4 * (600 * y + x);
+      if (data[i] > 210 && data[i + 1] > 90 && data[i + 1] < 200 && data[i + 2] < 85) orange++;
+    }
+  }
+  if (orange > 40) return "invoice";
+}
+
+// PDF.js follows nested forms that the lightweight top-level interpreter skips.
+async function openAmazonScan(bytes) {
+  const browser = typeof window !== "undefined";
+  const pdf = browser ? await import("../vendor/pdf.js") : await import("pdfjs-dist/legacy/build/pdf.mjs");
+  if (browser) pdf.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.js", import.meta.url).href;
+  return pdf.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0 }).promise;
+}
+
+async function scanAmazonPage(doc, number) {
+  const page = await doc.getPage(number);
+  try {
+    const text = (await page.getTextContent()).items.map(item => item.str).join(" ");
+    if (isAmazonInvoiceOnlyText(text) || amazonShipping.test(text)) return { text };
+    const view = page.getViewport({ scale: 1 });
+    const { context } = doc.canvasFactory.create(600, 850);
+    await page.render({ canvasContext: context, viewport: view,
+      transform: [600 / view.width, 0, 0, 850 / view.height, 0, 0] }).promise;
+    return { text, layout: amazonLayout(context) };
+  } finally {
+    page.cleanup();
+  }
+}
+
+
 export function isAmazonInvoiceOnlyText(text) {
   const norm = String(text || "").normalize("NFKC");
-  const hasInvoiceHeader = /Tax\s+Invoice\s*\/\s*Bill\s+of\s+Supply\s*\/\s*Cash\s+Memo/i.test(norm)
+  const hasInvoiceHeader = amazonInvoice.test(norm)
     || (/Sold\s+By\s*:/i.test(norm) && /Billing\s+Address\s*:/i.test(norm) && /Invoice\s+(?:Number|No|Details)/i.test(norm));
   if (!hasInvoiceHeader) return false;
-  const hasShippingMarkers = /Shipping\s+Service\s*:|AWB\s*(?:No|Number|#|:)|Tracking\s*(?:ID|No|Number)|Delivery\s+Station|Easy\s+Ship|Amazon\s+Transportation/i.test(norm);
-  return !hasShippingMarkers;
+  return !amazonShipping.test(norm);
 }
 
 export function detectMarketplaceFromText(text) {
@@ -93,7 +159,7 @@ export function detectMarketplaceFromText(text) {
     || (/Customer\s+Address/i.test(norm) && /If\s+undelivered/i.test(norm) && /Product\s+Details/i.test(norm))) {
     return "meesho";
   }
-  if (/\bamazon\b/i.test(norm) || /\b\d{3}\s*-\s*\d{7}\s*-\s*\d{7}\b/.test(norm)) {
+  if (/\bamazon\b/i.test(norm) || amazonOrder.test(norm)) {
     return "amazon";
   }
   return "unknown";
@@ -376,15 +442,31 @@ export async function buildThermalPdf(files, opts = {}) {
     }
 
     const filePages = [];
+    let scan;
     for (const [pageIndex, page] of doc.pages.entries()) {
       if (file.pageIndices && !file.pageIndices.includes(pageIndex)) continue;
       const geom = sourcePageGeometry(doc.objects, page.dict);
       const content = await readPageContentString(doc, page.dict);
       const interpreted = content ? await interpretPage(doc, page.dict, content) : { glyphs: [], fills: [], strokes: [], paints: [] };
       const text = glyphsToText(interpreted.glyphs);
-      const detected = detectMarketplaceFromText(text);
+      let detected = detectMarketplaceFromText(text);
+      let evidence = text, layout;
+      if ((requestedMarketplace === "auto" || requestedMarketplace === "amazon") &&
+          detected === "unknown" && !text.trim() && interpreted.paints.length) {
+        try {
+          scan ??= openAmazonScan(file.bytes);
+          ({ text: evidence, layout } = await scanAmazonPage(await scan, pageIndex + 1));
+        } catch {
+          // A failed optional scan must leave the original page printable.
+        }
+      }
+      const order = evidence.match(amazonOrder)?.[0].replace(/\s/g, "");
+      const isInvoiceOnly = layout === "invoice" || isAmazonInvoiceOnlyText(evidence);
+      if (detected === "unknown" && (layout || amazonInvoice.test(evidence) ||
+          detectMarketplaceFromText(evidence) === "amazon")) detected = "amazon";
       const effectiveMarketplace = requestedMarketplace === "auto" ? detected : requestedMarketplace;
-      const isInvoiceOnly = isAmazonInvoiceOnlyText(text);
+      const isAmazonLabel = effectiveMarketplace === "amazon" && !isInvoiceOnly &&
+        (layout === "shipping" || amazonShipping.test(evidence));
       const courier = file.couriers?.[pageIndex] || identifyCourier(text).courier || UNKNOWN_COURIER;
       filePages.push({
         fileName: file.name,
@@ -398,14 +480,19 @@ export async function buildThermalPdf(files, opts = {}) {
         detectedMarketplace: detected,
         effectiveMarketplace,
         isInvoiceOnly,
+        isAmazonLabel,
+        order,
         courier,
       });
     }
 
-    const hasAmazonInFile = filePages.some(p => p.effectiveMarketplace === "amazon");
-    const hasShippingLabelInFile = filePages.some(p => !p.isInvoiceOnly);
+    if (scan) await scan.then(doc => doc.destroy()).catch(() => {});
+    // Image-only labels may have no readable order ID. Limit pairing to this upload.
+    const labels = filePages.filter(p => p.isAmazonLabel);
+    const orders = new Set(labels.map(p => p.order));
     for (const p of filePages) {
-      if (p.isInvoiceOnly && (p.effectiveMarketplace === "amazon" || hasAmazonInFile) && excludeAmazonInvoices && hasShippingLabelInFile) {
+      if (excludeAmazonInvoices && labels.length && p.isInvoiceOnly && p.effectiveMarketplace === "amazon" &&
+          (!p.order || orders.has(undefined) || orders.has(p.order))) {
         p.skippedAsInvoice = true;
       }
       rawSlips.push(p);
@@ -446,8 +533,8 @@ export async function buildThermalPdf(files, opts = {}) {
     let strategy = "full-page";
     let slipWarning = null;
 
-    if (slip.isInvoiceOnly) {
-      slipWarning = `"${slip.fileName}" page ${slip.pageIndex + 1} looks like an Amazon invoice page (kept because no separate shipping-label page was found in this file).`;
+    if (slip.isInvoiceOnly && excludeAmazonInvoices) {
+      slipWarning = `"${slip.fileName}" page ${slip.pageIndex + 1} looks like an Amazon invoice page (kept because no matching shipping-label page was found in this file).`;
       warnings.push(slipWarning);
     }
 
