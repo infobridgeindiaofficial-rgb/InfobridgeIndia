@@ -99,8 +99,12 @@ function amazonLayout(ctx) {
   const bars = rows(10, 305, 0, 165, (edges, ink) => edges >= 42 && ink > 60);
   const rules = (x, end, top, bottom) =>
     rows(x, end, top, bottom, (_, ink) => ink > (end - x) * 0.8);
-  if (bars >= 35 && rules(320, 410, 5, 260) >= 8 &&
-      [45, 165, 285, 405].every(x => rows(x, x + 100, 340, 490, edges => edges >= 9) >= 42)) {
+  // Amazon exports vary in padding and routing-box width. Search nearby
+  // positions, keeping all four matrix windows aligned as a single row.
+  if (bars >= 35 &&
+      [280, 300, 320, 340, 360, 380].some(x => rules(x, x + 75, 5, 260) >= 8) &&
+      [0, 20, 40, 60].some(dx => [45, 165, 285, 405].every(x =>
+        rows(x + dx, x + dx + 100, 340, 530, edges => edges >= 9) >= 42))) {
     return "shipping";
   }
   // Raster invoices: Amazon smile below the wordmark, right-hand heading,

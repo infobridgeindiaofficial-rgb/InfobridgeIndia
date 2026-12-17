@@ -268,12 +268,21 @@ test("Amazon image label and nested invoice are recognized while bars alone stay
     }
   }
   await addImage();
+  // Inset label with narrower routing boxes and a lower matrix row.
+  const original = ctx.getImageData(0, 0, 600, 850);
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, 600, 850);
+  ctx.putImageData(original, 40, 0, 0, 0, 300, 165);
+  ctx.putImageData(original, 40, 90, 0, 360, 550, 120);
+  ctx.fillStyle = "black";
+  for (let y = 20; y < 240; y += 45) ctx.fillRect(355, y, 85, 3);
+  await addImage();
   const invoice = await PDFDocument.create();
   invoice.addPage().drawText("Tax Invoice/Bill of Supply/Cash Memo", { x: 10, y: 700 });
   const [form] = await doc.embedPdf(await invoice.save());
   doc.addPage().drawPage(form);
   const bytes = await doc.save({ useObjectStreams: false });
   const result = await buildThermalPdf([{ name: "scan.pdf", bytes }]);
-  assert.deepEqual(result.labelReports.map(r => r.marketplace), ["unknown", "amazon"]);
+  assert.deepEqual(result.labelReports.map(r => r.marketplace), ["unknown", "amazon", "amazon"]);
   assert.equal(result.skippedInvoiceCount, 1);
 });
