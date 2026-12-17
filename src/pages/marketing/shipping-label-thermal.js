@@ -202,6 +202,7 @@ ${renderHeader("solutions")}
 ${body}
 ${renderFooter()}
 ${renderClientScript()}
+<script type="importmap">{"imports":{"/shipping-label-thermal/core.js":"/shipping-label-thermal/core.js?v=b9054af"}}</script>
 <script type="module" src="/shipping-label-thermal/app.js"></script>
 </body>
 </html>`;
