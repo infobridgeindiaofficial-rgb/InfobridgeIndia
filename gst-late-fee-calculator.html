@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google-adsense-account" content="ca-pub-7245499530351078" />
+  <title>GST Late Fee Calculator | InfoBridgeIndia</title>
+  <meta name="description" content="Calculate estimated late fees for delayed GSTR-1 and GSTR-3B filing based on return type, turnover, liability and delay period." />
+  <link rel="canonical" href="https://tools.infobridgeindia.online/gst-late-fee-calculator.html" />
+  <meta property="og:title" content="GST Late Fee Calculator | InfoBridgeIndia" />
+  <meta property="og:description" content="Calculate estimated late fees for delayed GSTR-1 and GSTR-3B filing based on return type, turnover, liability and delay period." />
+  <meta property="og:url" content="https://tools.infobridgeindia.online/gst-late-fee-calculator.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="InfoBridgeIndia" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:image" content="https://tools.infobridgeindia.online/logo/infobridgeindia-brand-logo.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GST Late Fee Calculator | InfoBridgeIndia" />
+  <meta name="twitter:description" content="Calculate estimated late fees for delayed GSTR-1 and GSTR-3B filing based on return type, turnover, liability and delay period." />
+  <meta name="twitter:image" content="https://tools.infobridgeindia.online/logo/infobridgeindia-brand-logo.png" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"GST Late Fee Calculator","url":"https://tools.infobridgeindia.online/gst-late-fee-calculator.html","description":"Calculate estimated late fees for delayed GSTR-1 and GSTR-3B filing based on return type, turnover, liability and delay period.","applicationCategory":"BusinessApplication","operatingSystem":"Web browser"}</script>
+  <!-- Google tag (gtag.js) -->
+  
+  
+  
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/base.css" />
+  <link rel="stylesheet" href="/styles/components.css" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/logo/favicon-16x16.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/logo/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/logo/favicon-48x48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/logo/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles/public-tools.css" />
+<link rel="stylesheet" href="/gst-late-fee-calculator/styles.css" />
+</head>
+<body>
+<header class="tools-bar"><div class="tools-wrap">
+  <a href="/index.html"><img src="/infobridgeindia-logo.png" alt="InfoBridgeIndia"></a>
+  <nav aria-label="Public tools"><a href="/index.html#tools">All tools</a></nav>
+</div></header>
+
+  <section class="service-hero">
+    <div class="container">
+      <div class="breadcrumbs">
+    <a href="/index.html">Home</a><span class="sep"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><a href="/gst-calculator.html">Business Tools</a><span class="sep"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><span class="current">GST Late Fee Calculator</span>
+  </div>
+      <div style="margin-top:18px; max-width:640px;">
+        <span class="eyebrow">Business Tools</span>
+        <h1 class="h-1">GST Late Fee Calculator</h1>
+        <p class="text-lead">Calculate estimated late fee for delayed GSTR-1 and GSTR-3B filing.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width:960px;">
+      <div class="tool-grid">
+
+        <div class="card">
+          <h2 class="h-3" style="margin-bottom:var(--sp-5);">Enter Details</h2>
+          <div class="form-grid">
+            <label class="field full">
+              <span>Return Type</span>
+              <select class="input" id="returnType">
+                <option value="gstr1">GSTR-1</option>
+                <option value="gstr3b">GSTR-3B</option>
+              </select>
+            </label>
+            <label class="field full">
+              <span>Return Status</span>
+              <select class="input" id="returnStatus">
+                <option value="nil">Nil Return</option>
+                <option value="nonNil">Return With Transactions</option>
+              </select>
+            </label>
+            <label class="field full" id="turnoverGroup">
+              <span>Previous Financial Year Turnover</span>
+              <select class="input" id="turnoverSlab">
+                <option value="upto1_5">Up to &#8377;1.5 Crore</option>
+                <option value="1_5to5">Above &#8377;1.5 Crore to &#8377;5 Crore</option>
+                <option value="above5">Above &#8377;5 Crore</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Return Due Date</span>
+              <input class="input" type="date" id="dueDate" />
+            </label>
+            <label class="field">
+              <span>Actual Filing Date</span>
+              <input class="input" type="date" id="filingDate" />
+            </label>
+          </div>
+
+          <button type="button" class="btn btn-accent btn-block" id="calculateBtn" style="margin-top:var(--sp-5);">Calculate Late Fee</button>
+          <div class="banner banner-danger hidden" id="errorMessage" style="margin-top:var(--sp-4);"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="h-3" style="margin-bottom:var(--sp-5);">Late Fee Calculation Result</h2>
+          <div class="kv-list">
+            <div class="kv-row"><span class="k">Return Type</span><span class="v" id="resultReturnType">&mdash;</span></div>
+            <div class="kv-row"><span class="k">Delay Period</span><span class="v" id="delayDays">0 Days</span></div>
+            <div class="kv-row"><span class="k">Late Fee Per Day</span><span class="v" id="feePerDay">&#8377;0.00</span></div>
+            <div class="kv-row"><span class="k">Calculated Late Fee</span><span class="v" id="calculatedFee">&#8377;0.00</span></div>
+            <div class="kv-row"><span class="k">Maximum Late Fee</span><span class="v" id="maximumFee">&#8377;0.00</span></div>
+            <div class="kv-row"><span class="k">CGST Late Fee</span><span class="v" id="cgstFee">&#8377;0.00</span></div>
+            <div class="kv-row"><span class="k">SGST Late Fee</span><span class="v" id="sgstFee">&#8377;0.00</span></div>
+            <div class="kv-row final"><span class="k">Total Late Fee Payable</span><span class="v" id="totalLateFee">&#8377;0.00</span></div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-block" id="resetBtn" style="margin-top:var(--sp-5);">Reset</button>
+          <div style="margin-top:var(--sp-5); padding:var(--sp-4) var(--sp-5); border-radius:var(--r-md); background:var(--surface-50); border:1px solid var(--border);">
+            <p style="font-size:var(--fs-13); color:var(--ink-400);">This tool provides an estimate based on the selected details. GST Portal calculation, notifications, waivers and special return periods may change the final late fee.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+  
+<footer class="tools-foot"><div class="tools-wrap">
+  <a href="/index.html">InfoBridgeIndia</a><a href="mailto:admin@infobridgeindia.online">Contact us</a>
+  <a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
+</div></footer>
+<script src="/scripts/site.js"></script>
+<script type="module" src="/gst-late-fee-calculator/app.js"></script>
+</body>
+</html>

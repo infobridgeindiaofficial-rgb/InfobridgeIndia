@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google-adsense-account" content="ca-pub-7245499530351078" />
+  <title>Crop PDF — InfoBridgeIndia</title>
+  <meta name="description" content="Visually crop PDF pages into separate PDFs locally in your browser. Preserve text, vectors and barcode quality." />
+  <!-- Google tag (gtag.js) -->
+  
+  
+  
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/base.css" />
+  <link rel="stylesheet" href="/styles/components.css" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/logo/favicon-16x16.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/logo/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/logo/favicon-48x48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/logo/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles/public-tools.css" /><link rel="stylesheet" href="/crop-pdf/styles.css" /></head><body><header class="tools-bar"><div class="tools-wrap">
+  <a href="/index.html"><img src="/infobridgeindia-logo.png" alt="InfoBridgeIndia"></a>
+  <nav aria-label="Public tools"><a href="/index.html#tools">All tools</a></nav>
+</div></header><main class="cp-main"><div class="container">
+    <div class="breadcrumbs">
+    <a href="/index.html">Home</a><span class="sep"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><a href="/index.html#tools">Business Tools</a><span class="sep"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><span class="current">Crop PDF</span>
+  </div>
+    <div class="cp-heading"><span class="eyebrow">Business Tools · PDF &amp; Documents</span><h1 class="h-2">Crop PDF</h1><p>Visually crop PDF pages and save selected areas as separate PDFs.</p></div>
+    <label class="cp-drop" id="cp-drop" for="cp-file" tabindex="0"><strong>Upload PDF</strong><span>Choose a file or drag and drop it here · processed locally</span><input id="cp-file" type="file" accept=".pdf,application/pdf" /></label>
+    <p id="cp-status" role="status" aria-live="polite"></p><p id="cp-error" role="alert" hidden></p>
+    <section id="cp-workspace" hidden aria-label="PDF crop workspace">
+      <div class="cp-file-row"><div><strong id="cp-filename"></strong><p id="cp-details" class="cp-muted"></p></div><div class="cp-row"><button type="button" class="btn btn-secondary btn-sm" id="cp-replace">Replace PDF</button><button type="button" class="btn btn-secondary btn-sm" id="cp-remove">Remove PDF</button></div></div>
+      <div class="cp-layout"><div class="cp-preview-panel">
+        <div class="cp-toolbar"><button type="button" class="btn btn-secondary btn-sm" id="cp-prev">Previous</button><label>Page <input id="cp-page" type="number" min="1" value="1" /></label><span id="cp-page-count"></span><button type="button" class="btn btn-secondary btn-sm" id="cp-next">Next</button><button type="button" class="btn btn-secondary btn-sm" id="cp-out">Zoom −</button><span id="cp-zoom"></span><button type="button" class="btn btn-secondary btn-sm" id="cp-in">Zoom +</button><button type="button" class="btn btn-secondary btn-sm" id="cp-width">Fit to Width</button><button type="button" class="btn btn-secondary btn-sm" id="cp-fit">Fit to Page</button><button type="button" class="btn btn-secondary btn-sm" id="cp-reset">Reset View</button></div>
+        <p class="cp-instruction">Drag on the PDF to select the area you want to keep. Drag a selection to move it; use its handles to resize.</p>
+        <div id="cp-scroll" class="cp-scroll"><div id="cp-stage" class="cp-stage"><canvas id="cp-canvas" aria-label="Original PDF page"></canvas><div id="cp-overlay" aria-label="Crop selection surface"></div></div></div>
+      </div><aside class="card cp-controls" aria-label="Crop controls">
+        <label for="cp-mode">Crop regions</label><select class="form-input" id="cp-mode"><option value="single">Single region</option><option value="dual">Two regions</option></select>
+        <fieldset class="cp-region cp-a"><legend>Region A</legend><label for="cp-name-a">Region name</label><input class="form-input" id="cp-name-a" value="Shipping Label" maxlength="80" /><div class="cp-row"><button type="button" class="btn btn-secondary btn-sm" id="cp-select-a">Select A</button><button type="button" class="btn btn-secondary btn-sm" id="cp-clear-a">Clear</button></div><p id="cp-size-a" class="cp-muted">No selection</p></fieldset><div id="cp-region-b" hidden><fieldset class="cp-region cp-b"><legend>Region B</legend><label for="cp-name-b">Region name</label><input class="form-input" id="cp-name-b" value="Tax Invoice" maxlength="80" /><div class="cp-row"><button type="button" class="btn btn-secondary btn-sm" id="cp-select-b">Select B</button><button type="button" class="btn btn-secondary btn-sm" id="cp-clear-b">Clear</button></div><p id="cp-size-b" class="cp-muted">No selection</p></fieldset></div>
+        <label for="cp-scope">Apply crop to</label><select class="form-input" id="cp-scope"><option value="current">Current Page Only</option><option value="all">Apply to All Pages</option></select>
+        <p id="cp-compatibility" class="cp-muted"></p>
+        <div class="cp-exports"><button type="button" class="btn btn-secondary btn-sm" id="cp-preview">Preview Selected Crop</button><button type="button" class="btn btn-accent" id="cp-export-a">Download Region A PDF</button><button type="button" class="btn btn-accent" id="cp-export-b" hidden>Download Region B PDF</button><button type="button" class="btn btn-secondary btn-sm" id="cp-export-both">Download Both PDFs</button></div>
+        <div id="cp-downloads" aria-live="polite"></div>
+        <p class="cp-muted">Cropping hides content outside the selected area. It is not redaction: hidden content may remain recoverable.</p>
+      </aside></div>
+    </section>
+    <dialog id="cp-dialog"><div class="cp-row"><strong id="cp-preview-title">Crop preview</strong><button type="button" class="btn btn-secondary btn-sm" id="cp-close">Close</button></div><p id="cp-preview-info" class="cp-muted"></p><div class="cp-crop-preview"><canvas id="cp-result-canvas"></canvas></div></dialog>
+  </div></main><footer class="tools-foot"><div class="tools-wrap">
+  <a href="/index.html">InfoBridgeIndia</a><a href="mailto:admin@infobridgeindia.online">Contact us</a>
+  <a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
+</div></footer><script src="/scripts/site.js"></script><script src="/vendor/pdf-lib.min.js"></script><script type="module" src="/crop-pdf/app.js"></script></body></html>

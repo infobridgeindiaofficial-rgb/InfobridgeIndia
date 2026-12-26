@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google-adsense-account" content="ca-pub-7245499530351078" />
+  <title>GST Calculator India | Calculate GST Online | InfoBridgeIndia</title>
+  <meta name="description" content="Calculate inclusive or exclusive GST online and view taxable value, GST amount, CGST, SGST and IGST instantly." />
+  <link rel="canonical" href="https://tools.infobridgeindia.online/gst-calculator.html" />
+  <meta property="og:title" content="GST Calculator India | Calculate GST Online | InfoBridgeIndia" />
+  <meta property="og:description" content="Calculate inclusive or exclusive GST online and view taxable value, GST amount, CGST, SGST and IGST instantly." />
+  <meta property="og:url" content="https://tools.infobridgeindia.online/gst-calculator.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="InfoBridgeIndia" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:image" content="https://tools.infobridgeindia.online/logo/infobridgeindia-brand-logo.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GST Calculator India | Calculate GST Online | InfoBridgeIndia" />
+  <meta name="twitter:description" content="Calculate inclusive or exclusive GST online and view taxable value, GST amount, CGST, SGST and IGST instantly." />
+  <meta name="twitter:image" content="https://tools.infobridgeindia.online/logo/infobridgeindia-brand-logo.png" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"GST Calculator India","url":"https://tools.infobridgeindia.online/gst-calculator.html","description":"Calculate inclusive or exclusive GST online and view taxable value, GST amount, CGST, SGST and IGST instantly.","applicationCategory":"BusinessApplication","operatingSystem":"Web browser"}</script>
+  <!-- Google tag (gtag.js) -->
+  
+  
+  
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/base.css" />
+  <link rel="stylesheet" href="/styles/components.css" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/logo/favicon-16x16.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/logo/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/logo/favicon-48x48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/logo/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles/public-tools.css" />
+<link rel="stylesheet" href="/gst-calculator/styles.css" />
+</head>
+<body>
+<header class="tools-bar"><div class="tools-wrap">
+  <a href="/index.html"><img src="/infobridgeindia-logo.png" alt="InfoBridgeIndia"></a>
+  <nav aria-label="Public tools"><a href="/index.html#tools">All tools</a></nav>
+</div></header>
+
+  <section class="service-hero">
+    <div class="container">
+      <div class="breadcrumbs">
+    <a href="/index.html">Home</a><span class="sep"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><a href="/gst-calculator.html">Business Tools</a><span class="sep"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><span class="current">GST Calculator</span>
+  </div>
+      <div style="margin-top:18px; max-width:640px;">
+        <span class="eyebrow">Business Tools</span>
+        <h1 class="h-1">GST Calculator India</h1>
+        <p class="text-lead">Calculate GST inclusive, exclusive, CGST, SGST and IGST instantly.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width:960px;">
+      <div class="tool-grid">
+
+        <div class="card">
+          <h2 class="h-3" style="margin-bottom:var(--sp-5);">Enter Details</h2>
+          <div class="form-grid">
+            <label class="field full">
+              <span>Amount &#8377;</span>
+              <input class="input" type="number" id="amount" placeholder="Example: 150000" min="0" step="0.01" />
+            </label>
+
+            <label class="field full">
+              <span>GST Rate</span>
+              <select class="input" id="gstRate">
+                <option value="">Select GST Rate</option>
+                <option value="0">0%</option>
+                <option value="0.25">0.25%</option>
+                <option value="3">3%</option>
+                <option value="5">5%</option>
+                <option value="12">12%</option>
+                <option value="18">18%</option>
+                <option value="28">28%</option>
+              </select>
+            </label>
+
+            <label class="field full">
+              <span>Calculation Type</span>
+              <div class="option-grid">
+                <label class="option-box"><input type="radio" name="calculationType" value="exclusive" checked /> GST Exclusive</label>
+                <label class="option-box"><input type="radio" name="calculationType" value="inclusive" /> GST Inclusive</label>
+              </div>
+            </label>
+
+            <label class="field full">
+              <span>Transaction Type</span>
+              <div class="option-grid">
+                <label class="option-box"><input type="radio" name="transactionType" value="same" checked /> Same State</label>
+                <label class="option-box"><input type="radio" name="transactionType" value="interstate" /> Other State</label>
+              </div>
+            </label>
+          </div>
+
+          <button type="button" class="btn btn-accent btn-block" id="calculateBtn" style="margin-top:var(--sp-5);">Calculate GST</button>
+          <div class="banner banner-danger hidden" id="errorMessage" style="margin-top:var(--sp-4);"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="h-3" style="margin-bottom:var(--sp-5);">GST Calculation Result</h2>
+          <div class="kv-list">
+            <div class="kv-row"><span class="k">Taxable Value</span><span class="v" id="taxableValue">&#8377;0.00</span></div>
+            <div class="kv-row"><span class="k">Total GST</span><span class="v" id="gstAmount">&#8377;0.00</span></div>
+            <div id="sameStateResults">
+              <div class="kv-row"><span class="k" id="cgstLabel">CGST</span><span class="v" id="cgstAmount">&#8377;0.00</span></div>
+              <div class="kv-row"><span class="k" id="sgstLabel">SGST</span><span class="v" id="sgstAmount">&#8377;0.00</span></div>
+            </div>
+            <div id="interstateResults" class="hidden">
+              <div class="kv-row"><span class="k" id="igstLabel">IGST</span><span class="v" id="igstAmount">&#8377;0.00</span></div>
+            </div>
+            <div class="kv-row final"><span class="k">Final Amount</span><span class="v" id="finalAmount">&#8377;0.00</span></div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-block" id="resetBtn" style="margin-top:var(--sp-5);">Reset</button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+  
+<footer class="tools-foot"><div class="tools-wrap">
+  <a href="/index.html">InfoBridgeIndia</a><a href="mailto:admin@infobridgeindia.online">Contact us</a>
+  <a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
+</div></footer>
+<script src="/scripts/site.js"></script>
+<script type="module" src="/gst-calculator/app.js"></script>
+</body>
+</html>
